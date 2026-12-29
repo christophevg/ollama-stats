@@ -1,0 +1,145 @@
+"""Login-startup management via a macOS LaunchAgent.
+
+``install`` writes ``~/Library/LaunchAgents/<label>.plist`` and bootstraps
+the agent into the GUI launchd domain; ``uninstall`` bootstraps it out and
+removes the plist; ``status`` reports installed/running state. Only plist
+rendering is pure — the ``launchctl`` invocations require macOS.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+LABEL = "com.christophevg.ollama-stats"
+PLIST_TEMPLATE = "plist_template.xml"
+
+
+def plist_path() -> Path:
+  """Path of the LaunchAgent plist."""
+  return Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
+
+
+def gui_domain() -> str:
+  """The per-user GUI launchd domain, e.g. ``gui/501``."""
+  return f"gui/{os.getuid()}"
+
+
+def resolve_program() -> list[str]:
+  """Resolve the argv that launchd should run.
+
+  Prefers the installed ``ollama-stats`` console script on PATH; falls back
+  to ``<python> -m ollama_stats`` which works for editable/dev installs.
+
+  Returns:
+    Program argv (list form, so launchd needs no shell).
+  """
+  script = shutil.which("ollama-stats")
+  if script:
+    return [script, "run"]
+  return [sys.executable, "-m", "ollama_stats"]
+
+
+def render_plist(program: list[str], log_file: Path) -> str:
+  """Render the LaunchAgent plist XML.
+
+  Pure function (no filesystem, no launchctl) so it is unit-testable.
+
+  Args:
+    program: Program argv to run.
+    log_file: Where launchd redirects stdout/stderr.
+
+  Returns:
+    Plist XML string.
+  """
+  args_xml = "\n".join(f"    <string>{arg}</string>" for arg in program)
+  return f"""\
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>{LABEL}</string>
+    <key>ProgramArguments</key>
+    <array>
+{args_xml}
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>{log_file}</string>
+    <key>StandardErrorPath</key>
+    <string>{log_file}</string>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+  </dict>
+</plist>
+"""
+
+
+def _launchctl(*args: str) -> subprocess.CompletedProcess[str]:
+  """Run launchctl, raising :class:`LauncherError` on failure."""
+  try:
+    proc = subprocess.run(["launchctl", *args], capture_output=True, text=True, check=False)
+  except FileNotFoundError as exc:
+    msg = "launchctl not available (not on macOS?)"
+    raise LauncherError(msg) from exc
+  if proc.returncode != 0:
+    detail = (proc.stderr or proc.stdout or "").strip()
+    msg = f"launchctl {' '.join(args)} failed: {detail}"
+    raise LauncherError(msg)
+  return proc
+
+
+def install() -> Path:
+  """Install and bootstrap the LaunchAgent.
+
+  Returns:
+    The plist path that was written.
+  """
+  log_file = Path.home() / "Library" / "Logs" / "ollama-stats.log"
+  content = render_plist(resolve_program(), log_file)
+
+  target = plist_path()
+  target.parent.mkdir(parents=True, exist_ok=True)
+  # Owner-only: the plist names interpreter paths, treat as private config.
+  target.write_text(content)
+  target.chmod(0o600)
+
+  # Replace a possibly-loaded stale definition.
+  _launchctl("bootout", f"{gui_domain()}/{LABEL}")
+  _launchctl("bootstrap", gui_domain(), str(target))
+  return target
+
+
+def uninstall() -> None:
+  """Bootstrap the agent out (if loaded) and remove the plist."""
+  try:
+    _launchctl("bootout", f"{gui_domain()}/{LABEL}")
+  except LauncherError:
+    pass  # not currently loaded — still remove the file
+  target = plist_path()
+  if target.exists():
+    target.unlink()
+
+
+def status() -> dict[str, str | bool | None]:
+  """Report LaunchAgent state.
+
+  Returns:
+    Mapping with ``plist`` (path or ``None``), ``installed`` and ``loaded``.
+  """
+  target = plist_path()
+  installed = target.exists()
+  loaded = False
+  if installed:
+    proc = _launchctl("print", f"{gui_domain()}/{LABEL}")
+    loaded = "state =" in (proc.stdout or "")
+  return {"plist": str(target) if installed else None, "installed": installed, "loaded": loaded}
+
+
+class LauncherError(RuntimeError):
+  """Raised when a launchctl operation fails."""

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pyvenv/
+.tox/
+.coverage
+coverage.xml
+htmlcov/
+
+# Environments
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Project-local working state (never committed)
+local/
+*.local
+
+# Session continuity notes
+SESSION.md
+
+# OS junk
+.DS_Store

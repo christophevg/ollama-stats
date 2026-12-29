@@ -1,0 +1,19 @@
+# Example configuration for ollama-stats.
+#
+# Copy to ~/.ollama-stats.toml and edit. All fields are optional.
+#
+# Store the key once (interactive prompt, not in shell history):
+#   clevis keyring set ollama-stats api-key
+# …or just use the "Set API Key…" item in the app's menu.
+
+[ollama]
+# Explicit keyring reference; omit api_key entirely to fall back to a plain
+# keyring lookup ("Set API Key…" writes exactly this entry) or $OLLAMA_API_KEY.
+api_key = "${keyring:ollama-stats/api-key}"
+
+# Polling interval in seconds; /api/balance allows 10 req/min.
+poll_seconds = 60
+
+# Notify when the available balance drops below this amount (USD).
+# Omit (comment out) to disable notifications.
+# notify_below_usd = 3.0
