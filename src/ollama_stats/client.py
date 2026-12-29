@@ -182,7 +182,7 @@ def parse_model_groups(payload: dict[str, Any]) -> list[ModelUsage]:
 
 
 def format_reset(iso_str: str | None) -> str:
-  """Format an ISO reset timestamp as a human ``3h 12m`` string (UTC)."""
+  """Format an ISO reset timestamp as a human ``5d 4h`` / ``3h 12m`` string."""
   if not iso_str:
     return "?"
   try:
@@ -191,5 +191,10 @@ def format_reset(iso_str: str | None) -> str:
     return iso_str
   delta = reset - datetime.now(UTC)
   minutes = max(0, int(delta.total_seconds() // 60))
-  hours, remainder = divmod(minutes, 60)
-  return f"{hours}h {remainder}m" if hours else f"{remainder}m"
+  days, rest_minutes = divmod(minutes, 24 * 60)
+  hours, mins = divmod(rest_minutes, 60)
+  if days:
+    return f"{days}d {hours}h"
+  if hours:
+    return f"{hours}h {mins}m"
+  return f"{mins}m"

@@ -8,6 +8,7 @@ rendering is pure — the ``launchctl`` invocations require macOS.
 
 from __future__ import annotations
 
+import fcntl
 import os
 import shutil
 import subprocess
@@ -109,21 +110,31 @@ def install() -> Path:
   target.write_text(content)
   target.chmod(0o600)
 
-  # Replace a possibly-loaded stale definition.
-  _launchctl("bootout", f"{gui_domain()}/{LABEL}")
+  # Replace a possibly-loaded stale definition; a first-ever install has
+  # nothing loaded, and bootout then exits nonzero — that is not an error.
+  try:
+    _launchctl("bootout", f"{gui_domain()}/{LABEL}")
+  except LauncherError:
+    pass
   _launchctl("bootstrap", gui_domain(), str(target))
   return target
 
 
 def uninstall() -> None:
-  """Bootstrap the agent out (if loaded) and remove the plist."""
-  try:
-    _launchctl("bootout", f"{gui_domain()}/{LABEL}")
-  except LauncherError:
-    pass  # not currently loaded — still remove the file
+  """Remove the plist, then bootstrap the agent out (if loaded).
+
+  Order matters: the plist goes FIRST so that persisted state is OFF even
+  if bootout kills the very process making this call (a LaunchAgent
+  instance disabling itself dies mid-``bootout`` — the plist must already
+  be gone by then, or the next start re-reads a stale ON state).
+  """
   target = plist_path()
   if target.exists():
     target.unlink()
+  try:
+    _launchctl("bootout", f"{gui_domain()}/{LABEL}")
+  except LauncherError:
+    pass  # not currently loaded — nothing to unload
 
 
 def status() -> dict[str, str | bool | None]:
@@ -135,10 +146,41 @@ def status() -> dict[str, str | bool | None]:
   target = plist_path()
   installed = target.exists()
   loaded = False
-  if installed:
+  try:
     proc = _launchctl("print", f"{gui_domain()}/{LABEL}")
     loaded = "state =" in (proc.stdout or "")
+  except LauncherError:
+    loaded = False  # not loaded (also covers plist-less "not installed")
   return {"plist": str(target) if installed else None, "installed": installed, "loaded": loaded}
+
+
+LOCK_DIR = "Application Support/ollama-stats"
+
+
+def instance_lock_path() -> Path:
+  """Path of the single-instance lock file."""
+  return Path.home() / LOCK_DIR / "instance.lock"
+
+
+def acquire_instance_lock() -> int | None:
+  """Take a non-blocking exclusive lock so only one app instance runs.
+
+  Uses ``fcntl.flock`` (auto-released when the process dies), so a crashed
+  instance never leaves a stale lock behind. Call ``os.close(fd)`` to
+  release; the fd stays open for the process lifetime.
+
+  Returns:
+    The lock fd (keep open), or ``None`` when another instance holds it.
+  """
+  path = instance_lock_path()
+  path.parent.mkdir(parents=True, exist_ok=True)
+  fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+  try:
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+  except OSError:
+    os.close(fd)
+    return None
+  return fd
 
 
 class LauncherError(RuntimeError):

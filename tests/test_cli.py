@@ -9,6 +9,9 @@ class TestParser:
   def test_default_command_is_start(self) -> None:
     assert build_parser().parse_args([]).command == "start"
 
+  def test_run_alias_matches_start_path(self) -> None:
+    assert build_parser().parse_args(["run"]).command == "run"
+
   def test_management_commands_parse(self) -> None:
     parser = build_parser()
     for command in ("install-startup", "uninstall-startup", "startup-status"):
@@ -19,4 +22,10 @@ class TestParser:
       build_parser().parse_args(["bogus"])
 
   def test_commands_tuple_matches_choices(self) -> None:
-    assert set(COMMANDS) == {"start", "install-startup", "uninstall-startup", "startup-status"}
+    assert set(COMMANDS) == {
+      "start",
+      "run",
+      "install-startup",
+      "uninstall-startup",
+      "startup-status",
+    }

@@ -28,7 +28,7 @@ install: env-dev ## Install project (editable, in local environment)
 run: env-run ## Run the menu bar app
 	uv run ollama-stats
 
-test: env-run ## Run tests (usage: make test / optional: TEST=file|file:test_name)
+test: ## Run tests (usage: make test / optional: TEST=file|file:test_name)
 	uv run pytest $(TEST)
 
 test-cov: ## Run tests with coverage

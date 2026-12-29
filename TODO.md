@@ -2,13 +2,20 @@
 
 - [x] Scaffold package (hatchling, uv, standards Makefile)
 - [x] Port make_3 data app + make_2 visual into modules
-- [x] Clevis config + keyring resolution (+ "Set API Key…" prompt)
-- [x] LaunchAgent install/uninstall/status (menu + CLI)
-- [x] Balance-drop notification
-- [x] Tests for client/config/launcher, `make check` green
-- [x] README, AGENTS.md, LICENSE, CI workflow
-- [ ] First commit; push to GitHub; enable CI
-- [ ] Iterate on the menubar visual (spacing, colors, quota two-bar layout)
+- [x] Clevis config + keyring resolution (+ "Set API Key…" prompt w/ Cancel)
+- [x] First-run wizard (key → keychain → scaffold ~/.ollama-stats.toml)
+- [x] LaunchAgent install/uninstall/status (menu + CLI) w/ actionable state label
+- [x] Balance-drop notification (guarded `_notify`: bundle-only banners)
+- [x] Menubar visual: quota 2-bar layout, bars fill with USAGE, clipped row dropped
+- [x] Menu: $0 suppression, tokens hidden when 0/0, resets in `5d 4h` format
+- [x] Single-instance flock; uninstall removes plist before bootout (self-kill safe)
+- [x] Tests for client/config/launcher/lock/cli/setup — `make check` green (47)
+- [x] README, AGENTS.md, LICENSE, CI workflow, example config
+- [ ] Commit session work; push to GitHub; enable CI
+- [ ] Iterate on the menubar visual (retina crispness: xRadius 2.0, colors)
 - [ ] Dogfood: install locally, verify LaunchAgent at next login
+- [ ] `.app` bundle (py2app): real notification banners + clean Login Items identity
+- [ ] "Enable" UX while another instance runs (report: owns menubar at next login)
+- [ ] rumps timer drift: re-arm poll timer instead of relying on steady 60s ticks
 - [ ] Build wheel, verify clean venv install
 - [ ] Publish to PyPI (owner's explicit go)

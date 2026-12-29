@@ -45,6 +45,7 @@ class OllamaStatsApp(rumps.App):
     self.tokens_24h_item = rumps.MenuItem("24h Tokens: —")
     self.models_menu = rumps.MenuItem("Top Models (7d)")
     self.models_menu.add(rumps.MenuItem("Loading…"))
+    self.startup_item = rumps.MenuItem("Startup: …")
     self.status_item = rumps.MenuItem("Last update: never")
 
     self.menu = [
@@ -56,10 +57,12 @@ class OllamaStatsApp(rumps.App):
       self.models_menu,
       rumps.separator,
       rumps.MenuItem("Set API Key…", callback=self.on_set_key),
-      rumps.MenuItem("Startup", callback=self.on_startup),
+      self.startup_item,
       rumps.MenuItem("Refresh Now", callback=self.on_refresh),
       self.status_item,
     ]
+    self.startup_item.set_callback(self.on_startup)
+    self._refresh_startup_item()
 
     self.timer = rumps.Timer(self.on_refresh, poll_seconds)
     self.timer.start()
@@ -115,7 +118,7 @@ class OllamaStatsApp(rumps.App):
     self.title = bar.title_text_for_snapshot(
       snapshot.total_available_usd,
       credit_plan,
-      (snapshot.quota.session_remaining_pct if snapshot.quota else None),
+      (100.0 - snapshot.quota.session_remaining_pct if snapshot.quota is not None else None),
     )
 
     if snapshot.credit is not None:
@@ -139,16 +142,27 @@ class OllamaStatsApp(rumps.App):
 
     if snapshot.usage is not None:
       usage = snapshot.usage
-      self.usage_24h_item.title = f"24h: ${usage.usage_usd:.4f} ({usage.request_count} reqs)"
-      self.tokens_24h_item.title = (
-        f"24h Tokens: {usage.input_tokens:,} in / {usage.output_tokens:,} out"
+      self.usage_24h_item.title = (
+        f"24h: ${usage.usage_usd:.4f} ({usage.request_count} reqs)"
+        if usage.usage_usd > 0
+        else f"24h: {usage.request_count} reqs"
       )
+      has_tokens = (usage.input_tokens, usage.output_tokens) != (0, 0)
+      self.tokens_24h_item.hidden = not has_tokens
+      if has_tokens:
+        self.tokens_24h_item.title = (
+          f"24h Tokens: {usage.input_tokens:,} in / {usage.output_tokens:,} out"
+        )
 
     self.models_menu.clear()
     if snapshot.models:
       for model in snapshot.models:
         self.models_menu.add(
-          rumps.MenuItem(f"{model.model}: ${model.usage_usd:.4f} ({model.request_count})")
+          rumps.MenuItem(
+            f"{model.model}: ${model.usage_usd:.4f} ({model.request_count})"
+            if model.usage_usd > 0
+            else f"{model.model} ({model.request_count})"
+          )
         )
     else:
       self.models_menu.add(rumps.MenuItem("No cloud usage in last 7d"))
@@ -179,24 +193,30 @@ class OllamaStatsApp(rumps.App):
   def _update_menubar_image(self, snapshot: BalanceSnapshot) -> None:
     """Render the bar-widget image rows into the menu bar button.
 
-    Row set: available balance (as text) plus a bar per plan metric —
-    allowance share for credit plans, session/weekly percents for quotas.
+    Only ~2 rows are visible in the menu bar, so rows stay within that:
+    credit plans show the amount + a fill-as-you-spend balance bar; quota
+    plans show session/weekly bars that fill as usage grows.
     """
     item = self._get_status_item()
     if item is None or not hasattr(item, "button"):
       return  # keep the plain title fallback
 
     rows: list[BarRow] = []
-    avail = snapshot.total_available_usd
     if snapshot.credit is not None:
+      avail = snapshot.total_available_usd
       rows.append(BarRow(label=f"${avail:.2f}", pct=None))
       allowance = snapshot.credit.allowance_usd
       if allowance:
-        rows.append(BarRow(label="balance", pct=min(100.0, avail / allowance * 100)))
+        used_pct = min(100.0, (allowance - avail) / allowance * 100)
+        rows.append(BarRow(label="balance", pct=max(0.0, used_pct)))
     elif snapshot.quota is not None:
-      rows.append(BarRow(label=f"{snapshot.quota.session_remaining_pct:.0f}%", pct=None))
-      rows.append(BarRow(label="session", pct=snapshot.quota.session_remaining_pct))
-      rows.append(BarRow(label="weekly", pct=snapshot.quota.weekly_remaining_pct))
+      rows.append(
+        BarRow(
+          label="session",
+          pct=100.0 - snapshot.quota.session_remaining_pct,
+        )
+      )
+      rows.append(BarRow(label="weekly", pct=100.0 - snapshot.quota.weekly_remaining_pct))
 
     self.title = ""  # plain title would fight the image
     item.button().setImage_(bar.make_bar_image(rows))
@@ -216,7 +236,8 @@ class OllamaStatsApp(rumps.App):
       ),
       title="Set Ollama API key",
       default_text="",
-      ok_text="Save",
+      ok="Save",
+      cancel=True,  # Cancel button + Esc binding; clicked == 0 → treated as abort
       dimensions=(420, 30),
       secure=True,
     )
@@ -234,21 +255,50 @@ class OllamaStatsApp(rumps.App):
       return
     self.on_refresh()
 
+  def _refresh_startup_item(self) -> None:
+    """Set the Startup menu label + state indicator from launchctl reality."""
+    try:
+      installed = bool(launcher.status()["installed"])
+    except launcher.LauncherError as exc:
+      self.startup_item.title = f"Startup: error ({exc})"
+      return
+    self.startup_item.title = "Disable at start (on)" if installed else "Enable at start (off)"
+
+  def _notify(self, subtitle: str, body: str) -> None:
+    """Send a macOS notification, or log when the runtime can't (no bundle).
+
+    rumps notifications require a real .app bundle (CFBundleIdentifier);
+    running unbundled — terminal, uv tool, or the LaunchAgent plist — the
+    notification center setup raises. The LaunchAgent's stdout/stderr land
+    in ``~/Library/Logs/ollama-stats.log``, keeping the message visible.
+    """
+    try:
+      rumps.notification(APP_NAME, subtitle, body)
+    except Exception as exc:  # noqa: BLE001 - any NSUserNotification failure
+      print(f"[notify unavailable] {subtitle}: {body} ({exc})", file=sys.stderr)
+
   def on_startup(self, _sender: Any = None) -> None:
     """Menu callback: toggle LaunchAgent login startup."""
-    state = launcher.status()
-    if state["installed"]:
-      launcher.uninstall()
-      rumps.notification(APP_NAME, "Startup", "Login startup disabled")
-      self.status_item.title = "Startup: off"
+    try:
+      installed = bool(launcher.status()["installed"])
+    except launcher.LauncherError as exc:
+      self.status_item.title = f"Startup status failed: {exc}"
+      return
+    if installed:
+      try:
+        launcher.uninstall()
+      except launcher.LauncherError as exc:
+        self.status_item.title = f"Startup uninstall failed: {exc}"
+        return
+      self._notify("Startup", "Login startup disabled")
     else:
       try:
         launcher.install()
       except launcher.LauncherError as exc:
         self.status_item.title = f"Startup install failed: {exc}"
         return
-      rumps.notification(APP_NAME, "Startup", "Login startup enabled (next login)")
-      self.status_item.title = "Startup: on"
+      self._notify("Startup", "Login startup enabled (next login)")
+    self._refresh_startup_item()
 
   # ------------------------------------------------------------------ #
   # Notification                                                        #
@@ -268,8 +318,7 @@ class OllamaStatsApp(rumps.App):
       return
     crossed = previous >= self.notify_below_usd > snapshot.total_available_usd
     if crossed:
-      rumps.notification(
-        APP_NAME,
+      self._notify(
         "Balance low",
         f"${snapshot.total_available_usd:.2f} remaining (below ${self.notify_below_usd:.2f})",
       )

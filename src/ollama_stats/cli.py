@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-COMMANDS = ("start", "install-startup", "uninstall-startup", "startup-status")
+COMMANDS = ("start", "run", "install-startup", "uninstall-startup", "startup-status")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,7 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     nargs="?",
     default="start",
     choices=COMMANDS,
-    help="start (default) | install-startup | uninstall-startup | startup-status",
+    help="start|run (default) | install-startup | uninstall-startup | startup-status",
   )
   return parser
 
@@ -35,12 +35,24 @@ def run_cli(argv: list[str] | None = None) -> int:
   """Execute the CLI; returns a process exit code."""
   args = build_parser().parse_args(argv)
 
-  if args.command == "start":
+  if args.command in ("start", "run"):
     # rumps/AppKit imports stay out of the management commands' import path.
     from .app import OllamaStatsApp
-    from .config import load_config
+    from .config import get_api_key, load_config, setup_first_run, user_config_exists
+    from .launcher import acquire_instance_lock
+
+    lock_fd = acquire_instance_lock()
+    if lock_fd is None:
+      print("another instance is already running — exiting.")
+      return 1
 
     cfg = load_config()
+    if get_api_key(cfg) is None and not user_config_exists():
+      # First run, interactive terminal: offer a key + scaffold the config.
+      # (No TTY — e.g. the LaunchAgent at login — skips silently to the
+      # in-app "Set API Key…" menu item instead.)
+      if (fresh := setup_first_run()) is not None:
+        cfg = fresh
     app = OllamaStatsApp(
       poll_seconds=cfg.ollama.poll_seconds,
       notify_below_usd=cfg.ollama.notify_below_usd,

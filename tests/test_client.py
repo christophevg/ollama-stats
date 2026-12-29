@@ -1,5 +1,7 @@
 """Tests for ollama_stats.client: pure response-shaping logic."""
 
+from datetime import UTC, datetime, timedelta
+
 from ollama_stats.client import (
   MODEL_GROUPS_SHOWN,
   format_reset,
@@ -119,3 +121,7 @@ class TestFormatReset:
 
   def test_invalid_string_passes_through(self) -> None:
     assert format_reset("not-a-date") == "not-a-date"
+
+  def test_days_format_as_d_h(self) -> None:
+    soon = (datetime.now(UTC) + timedelta(days=1, hours=13)).isoformat()
+    assert format_reset(soon) == "1d 12h"
