@@ -41,7 +41,8 @@ uv tool install ollama-stats
 ollama-stats            # runs the menu bar app
 ```
 
-1. Click the 🦙 item in the menu bar.
+1. Find **ollama-stats** in the menu bar — progress bars once your API key
+   is set; before that it shows 🦙 with a "no key" hint.
 2. Choose **Set API Key…** and paste your Ollama API key.
    It is stored in the macOS keychain (service `ollama-stats`, user
    `api-key`) — never in a plain file.
