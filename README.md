@@ -12,6 +12,17 @@ Watch your Ollama cloud balance, 5h/weekly quota, 24h spend and tokens, and
 7-day top models from the comfort of your menu bar, with an optional
 notification when your balance runs low. No browser tabs involved.
 
+![ollama-stats bar widget in the macOS menu bar](media/menubar.png)
+
+The menu bar shows live progress bars that fill as your quota is used —
+5-hour session on top, weekly below:
+
+![ollama-stats menu with quota details and actions](media/menu.png)
+
+The menu lists the details behind the bars: quota and reset times, 24h
+requests, 7-day top models, the API-key prompt, launch-at-login with its
+current state, and a manual refresh.
+
 ## Requirements
 
 - macOS (menu bar + keychain + LaunchAgent)
