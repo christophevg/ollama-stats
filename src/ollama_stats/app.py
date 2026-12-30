@@ -280,13 +280,19 @@ class OllamaStatsApp(rumps.App):
 
     rumps notifications require a real .app bundle (CFBundleIdentifier);
     running unbundled — terminal, uv tool, or the LaunchAgent plist — the
-    notification center setup raises. The LaunchAgent's stdout/stderr land
-    in ``~/Library/Logs/ollama-stats.log``, keeping the message visible.
+    notification center setup raises. The fallback depends on where the
+    user can act on it: an interactive terminal stays silent (the banner
+    simply doesn't appear and there is nothing the user can do about it),
+    while a redirected stderr — the LaunchAgent's
+    ``~/Library/Logs/ollama-stats.log`` — gets a compact one-line note so
+    the dropped event is visible to whoever goes looking in the log.
     """
     try:
       rumps.notification(APP_NAME, subtitle, body)
-    except Exception as exc:  # noqa: BLE001 - any NSUserNotification failure
-      print(f"[notify unavailable] {subtitle}: {body} ({exc})", file=sys.stderr)
+    except Exception:
+      if sys.stderr.isatty():
+        return
+      print(f"[notify unavailable] {subtitle}", file=sys.stderr)
 
   def on_startup(self, _sender: Any = None) -> None:
     """Menu callback: toggle LaunchAgent login startup."""
