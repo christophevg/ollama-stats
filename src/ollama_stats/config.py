@@ -7,8 +7,8 @@ Resolution comes from three sources, in this order (first hit wins):
 2. System keyring — ``keyring.get_password("ollama-stats", "api-key")``.
 3. Environment variable — ``OLLAMA_API_KEY``.
 
-The "Set API Key…" menu item stores a key in the system keyring under the
-same service/username pair, so it composes with both resolution 1 and 2.
+The "Set the API key…" menu item stores a key in the system keyring under
+the same service/username pair, so it composes with both resolution 1 and 2.
 """
 
 import getpass
@@ -63,7 +63,7 @@ def load_config() -> Config:
   Uses library mode (``cli=False``) so ``sys.argv`` is never parsed — the
   console entry point has its own argument handling. A dangling or
   unresolvable ``${keyring:...}`` placeholder degrades to defaults (the app
-  then shows the "Set API Key" state) rather than crashing the menubar.
+  then shows the "Set the API key" state) rather than crashing the menubar.
 
   Returns:
     The loaded (or default) configuration.
@@ -76,7 +76,7 @@ def load_config() -> Config:
   except Exception as exc:  # noqa: BLE001 - degrade to a usable default app state
     # KeyringError (missing keyring entry for a ${keyring:...} placeholder)
     # and TOML/security errors from Clevis all land here; the app shows the
-    # "Set API Key" state and the terminal stderr carries the detail.
+    # "Set the API key" state and the terminal stderr carries the detail.
     print(f"ollama-stats: configuration problem: {exc}", file=sys.stderr)
     return Config(ollama=OllamaConfig())
 
@@ -162,7 +162,7 @@ def setup_first_run() -> Config | None:
 
   Runs only when there is no API key anywhere and no user config file yet
   and stdin is a TTY (the LaunchAgent case is never interactive: it skips
-  straight to the in-app "Set API Key…" item).
+  straight to the in-app "Set the API key…" item).
 
   Returns:
     The freshly loaded configuration, or ``None`` when setup was skipped.
@@ -183,10 +183,10 @@ def setup_first_run() -> Config | None:
       print("✓ API key stored in your keychain (service 'ollama-stats').")
     except Exception as exc:  # noqa: BLE001 - backend can be missing/locked
       print(f"! Could not store the key in the keychain ({exc});")
-      print("  the app will still ask via its 'Set API Key…' menu item.")
+      print("  the app will still ask via its 'Set the API key…' menu item.")
     scaffold_user_config(include_key_ref=True)
   else:
-    print("Skipped for now — use the app's 'Set API Key…' menu item later.")
+    print("Skipped for now — use the app's 'Set the API key…' menu item later.")
     scaffold_user_config(include_key_ref=False)
   print(f"✓ Config scaffolded at {user_config_path()} (0600, edit freely).")
   return load_config()

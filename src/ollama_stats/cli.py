@@ -50,7 +50,7 @@ def run_cli(argv: list[str] | None = None) -> int:
     if get_api_key(cfg) is None and not user_config_exists():
       # First run, interactive terminal: offer a key + scaffold the config.
       # (No TTY — e.g. the LaunchAgent at login — skips silently to the
-      # in-app "Set API Key…" menu item instead.)
+      # in-app "Set the API key…" menu item instead.)
       if (fresh := setup_first_run()) is not None:
         cfg = fresh
     app = OllamaStatsApp(

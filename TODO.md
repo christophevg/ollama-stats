@@ -2,7 +2,7 @@
 
 - [x] Scaffold package (hatchling, uv, standards Makefile)
 - [x] Port make_3 data app + make_2 visual into modules
-- [x] Clevis config + keyring resolution (+ "Set API Key…" prompt w/ Cancel)
+- [x] Clevis config + keyring resolution (+ "Set the API key…" prompt w/ Cancel)
 - [x] First-run wizard (key → keychain → scaffold ~/.ollama-stats.toml)
 - [x] LaunchAgent install/uninstall/status (menu + CLI) w/ actionable state label
 - [x] Balance-drop notification (guarded `_notify`: bundle-only banners)

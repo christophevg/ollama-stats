@@ -4,11 +4,11 @@
 #
 # Store the key once (interactive prompt, not in shell history):
 #   clevis keyring set ollama-stats api-key
-# …or just use the "Set API Key…" item in the app's menu.
+# …or just use the "Set the API key…" item in the app's menu.
 
 [ollama]
 # Explicit keyring reference; omit api_key entirely to fall back to a plain
-# keyring lookup ("Set API Key…" writes exactly this entry) or $OLLAMA_API_KEY.
+# keyring lookup ("Set the API key…" writes exactly this entry) or $OLLAMA_API_KEY.
 api_key = "${keyring:ollama-stats/api-key}"
 
 # Polling interval in seconds; /api/balance allows 10 req/min.

@@ -10,12 +10,14 @@ LaunchAgent startup management hooks.
 from __future__ import annotations
 
 import sys
+import webbrowser
 from datetime import datetime
 from typing import Any
 
 import httpx
 import rumps
 
+from . import __version__ as APP_VERSION
 from . import bar, config, launcher
 from .bar import BarRow
 from .client import BalanceSnapshot, OllamaClient, format_reset
@@ -47,6 +49,7 @@ class OllamaStatsApp(rumps.App):
     self.models_menu.add(rumps.MenuItem("Loading…"))
     self.startup_item = rumps.MenuItem("Startup: …")
     self.status_item = rumps.MenuItem("Last update: never")
+    self.key_item = rumps.MenuItem("Set the API key…", callback=self.on_set_key)
 
     self.menu = [
       self.balance_item,
@@ -56,10 +59,13 @@ class OllamaStatsApp(rumps.App):
       self.tokens_24h_item,
       self.models_menu,
       rumps.separator,
-      rumps.MenuItem("Set API Key…", callback=self.on_set_key),
+      self.key_item,
       self.startup_item,
       rumps.MenuItem("Refresh Now", callback=self.on_refresh),
       self.status_item,
+      rumps.separator,
+      rumps.MenuItem(f"Version {APP_VERSION}", callback=None),
+      rumps.MenuItem("GitHub Project…", callback=self.on_open_project),
     ]
     self.startup_item.set_callback(self.on_startup)
     self._refresh_startup_item()
@@ -80,6 +86,7 @@ class OllamaStatsApp(rumps.App):
       key = None
       print(f"ollama-stats: key resolution failed: {exc}", file=sys.stderr)
 
+    self.key_item.title = "Change the API key…" if key else "Set the API key…"
     if not key:
       self._apply_no_key_state()
       return
@@ -99,7 +106,7 @@ class OllamaStatsApp(rumps.App):
   def _apply_no_key_state(self) -> None:
     """Menu bar / menu state when no API key is configured."""
     self.title = bar.title_text_for_no_key()
-    self.balance_item.title = "API key: not set — use “Set API Key…”"
+    self.balance_item.title = "API key: not set — use “Set the API key…”"
     self.session_item.title = "Session: —"
     self.usage_24h_item.title = "24h Spend: —"
     self.tokens_24h_item.title = "24h Tokens: —"
@@ -255,6 +262,10 @@ class OllamaStatsApp(rumps.App):
       return
     self.on_refresh()
 
+  def on_open_project(self, _sender: Any = None) -> None:
+    """Menu callback: open the GitHub project page in the default browser."""
+    webbrowser.open("https://github.com/christophevg/ollama-stats")
+
   def _refresh_startup_item(self) -> None:
     """Set the Startup menu label + state indicator from launchctl reality."""
     try:
@@ -262,7 +273,7 @@ class OllamaStatsApp(rumps.App):
     except launcher.LauncherError as exc:
       self.startup_item.title = f"Startup: error ({exc})"
       return
-    self.startup_item.title = "Disable at start (on)" if installed else "Enable at start (off)"
+    self.startup_item.title = "Disable at start" if installed else "Enable at start"
 
   def _notify(self, subtitle: str, body: str) -> None:
     """Send a macOS notification, or log when the runtime can't (no bundle).
