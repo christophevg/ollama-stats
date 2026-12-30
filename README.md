@@ -20,16 +20,23 @@ The menu bar shows live progress bars that fill as your quota is used —
 ![ollama-stats menu with quota details and actions](media/menu.png)
 
 The menu lists the details behind the bars: quota and reset times, 24h
-requests, 7-day top models, the API-key prompt, launch-at-login with its
-current state, and a manual refresh.
+requests, 7-day top models, the API-key action, launch-at-login, a manual
+refresh, the app version and a link to the GitHub project.
 
 ## Requirements
 
-- macOS (menu bar + keychain + LaunchAgent)
-- Python 3.11+ (3.13 recommended, [uv](https://docs.astral.sh/uv/) to install)
+- macOS
+- Python 3.11 or later
 - An [Ollama API key](https://ollama.com/settings/keys)
 
 ## Installation
+
+```bash
+pip install ollama-stats
+```
+
+If you prefer [uv](https://docs.astral.sh/uv/) (this repo's own Makefile
+uses it too):
 
 ```bash
 uv tool install ollama-stats
@@ -41,14 +48,30 @@ uv tool install ollama-stats
 ollama-stats            # runs the menu bar app
 ```
 
-1. Find **ollama-stats** in the menu bar — progress bars once your API key
-   is set; before that it shows 🦙 with a "no key" hint.
-2. Choose **Set API Key…** and paste your Ollama API key.
-   It is stored in the macOS keychain (service `ollama-stats`, user
-   `api-key`) — never in a plain file.
-3. That's it. The app polls every 60 seconds.
+The very first time, a short wizard greets you and asks for your Ollama API
+key (get one at <https://ollama.com/settings/keys>):
 
-To start the app at login:
+```text
+% ollama-stats
+Welcome to ollama-stats! 👋
+Let's set up your Ollama API key (found at https://ollama.com/settings/keys).
+API key (leave empty to skip):
+✓ API key stored in your keychain (service 'ollama-stats').
+✓ Config scaffolded at /Users/xtof/.ollama-stats.toml (0600, edit freely).
+```
+
+The wizard stores the key in the macOS keychain (service `ollama-stats`,
+user `api-key`) — never in a plain file — and scaffolds an optional config
+file at `~/.ollama-stats.toml`. Prefer to skip? Just press **Enter** — you
+can set the key at any time later, via the app's **Set the API key…** menu
+item.
+
+That's it. The app appears in your menu bar (🦙 with a hint until a key is
+set) and polls Ollama every 60 seconds.
+
+To start the app at login, choose **Enable at start** in the menu — the
+quickest while the app is already running. From a terminal, the equivalent
+is:
 
 ```bash
 ollama-stats install-startup    # installs a LaunchAgent (see below)
@@ -65,9 +88,11 @@ menu lists:
 | Purchased Credits / Resets in | Extra credits, or when the plan resets |
 | 24h Spend · 24h Tokens | Usage over the last 24 hours |
 | Top Models (7d) | Your most-used models over the last 7 days |
-| Set API Key… | Store your API key in the macOS keychain |
-| Startup | Toggle launch-at-login (LaunchAgent) |
+| Set the API key… / Change the API key… | Store (or replace) your key in the macOS keychain |
+| Enable at start / Disable at start | Toggle launch-at-login (LaunchAgent) |
 | Refresh Now | Poll immediately instead of waiting for the timer |
+| GitHub Project… | Open the project page on GitHub |
+| Version | The installed app version |
 
 ### Configuration
 
@@ -76,7 +101,7 @@ menu lists:
 
 ```toml
 [ollama]
-# Explicit keyring reference (alternative to "Set API Key…"):
+# Explicit keyring reference (alternative to "Set the API key…"):
 api_key = "${keyring:ollama-stats/api-key}"
 
 poll_seconds = 60        # /api/balance allows 10 req/min
@@ -92,14 +117,24 @@ Key resolution order: config file value → macOS keychain
 `~/Library/LaunchAgents/com.christophevg.ollama-stats.plist`, loads it into
 your GUI launchd domain and runs it from your next login (RunAtLoad, logs to
 `~/Library/Logs/ollama-stats.log`). `ollama-stats uninstall-startup` removes
-it; `ollama-stats startup-status` reports the current state. Both commands
-are also in the menu under **Startup**.
+it; `ollama-stats startup-status` reports the current state. Both actions
+are also in the menu (**Enable at start** / **Disable at start**).
 
 ## Testing
 
 ```bash
 make test
 ```
+
+## Contributing
+
+Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Disclaimer
+
+ollama-stats is an unofficial, independent project. It is not related to,
+affiliated with, or endorsed by Ollama. It is provided purely as a
+convenience wrapper around the official Ollama Usage and Balance APIs.
 
 ## License
 
