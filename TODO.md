@@ -11,11 +11,12 @@
 - [x] Single-instance flock; uninstall removes plist before bootout (self-kill safe)
 - [x] Tests for client/config/launcher/lock/cli/setup — `make check` green (47)
 - [x] README, AGENTS.md, LICENSE, CI workflow, example config
-- [ ] Commit session work; push to GitHub; enable CI
+- [x] Commit session work; push to GitHub; enable CI
 - [ ] Iterate on the menubar visual (retina crispness: xRadius 2.0, colors)
 - [ ] Dogfood: install locally, verify LaunchAgent at next login
 - [ ] `.app` bundle (py2app): real notification banners + clean Login Items identity
 - [ ] "Enable" UX while another instance runs (report: owns menubar at next login)
 - [ ] rumps timer drift: re-arm poll timer instead of relying on steady 60s ticks
-- [ ] Build wheel, verify clean venv install
-- [ ] Publish to PyPI (owner's explicit go)
+- [x] Build wheel, verify clean venv install
+- [x] Publish to PyPI (owner's explicit go) — live at pypi.org/project/ollama-stats
+- [ ] CI trusted publishing (publish.yml workflow + PyPI pending-publisher entry) for future tag-driven releases
