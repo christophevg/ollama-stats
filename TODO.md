@@ -9,7 +9,7 @@
 - [x] Menubar visual: quota 2-bar layout, bars fill with USAGE, clipped row dropped
 - [x] Menu: $0 suppression, tokens hidden when 0/0, resets in `5d 4h` format
 - [x] Single-instance flock; uninstall removes plist before bootout (self-kill safe)
-- [x] Tests for client/config/launcher/lock/cli/setup — `make check` green (47)
+- [x] Tests for client/config/launcher/lock/cli/updates/setup — `make check` green (70)
 - [x] README, AGENTS.md, LICENSE, CI workflow, example config
 - [x] Commit session work; push to GitHub; enable CI
 - [ ] Iterate on the menubar visual (retina crispness: xRadius 2.0, colors)
@@ -19,4 +19,5 @@
 - [ ] rumps timer drift: re-arm poll timer instead of relying on steady 60s ticks
 - [x] Build wheel, verify clean venv install
 - [x] Publish to PyPI (owner's explicit go) — live at pypi.org/project/ollama-stats
+- [x] Self-update: Check for Updates…/Upgrade to X… menu item (PyPI check, uv→pip upgrade)
 - [ ] CI trusted publishing (publish.yml workflow + PyPI pending-publisher entry) for future tag-driven releases

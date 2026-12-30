@@ -111,7 +111,8 @@ menu lists:
 | Enable at start / Disable at start | Toggle launch-at-login (LaunchAgent) |
 | Refresh Now | Poll immediately instead of waiting for the timer |
 | GitHub Project… | Open the project page on GitHub |
-| Version | The installed app version |
+| Version / Check for Updates… | The installed version; check PyPI for a newer release |
+| Upgrade to X… | Appears when a newer release exists — upgrades via `uv tool` (or pip), quit + relaunch to apply |
 
 ### Configuration
 
