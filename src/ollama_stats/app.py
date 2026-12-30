@@ -18,7 +18,7 @@ import httpx
 import rumps
 
 from . import __version__ as APP_VERSION
-from . import bar, config, launcher
+from . import bar, config, launcher, updates
 from .bar import BarRow
 from .client import BalanceSnapshot, OllamaClient, format_reset
 
@@ -50,6 +50,8 @@ class OllamaStatsApp(rumps.App):
     self.startup_item = rumps.MenuItem("Startup: …")
     self.status_item = rumps.MenuItem("Last update: never")
     self.key_item = rumps.MenuItem("Set the API key…", callback=self.on_set_key)
+    self.update_item = rumps.MenuItem("Check for Updates…", callback=self.on_check_updates)
+    self._update_remote_version: str | None = None
 
     self.menu = [
       self.balance_item,
@@ -65,10 +67,15 @@ class OllamaStatsApp(rumps.App):
       self.status_item,
       rumps.separator,
       rumps.MenuItem(f"Version {APP_VERSION}", callback=None),
+      self.update_item,
       rumps.MenuItem("GitHub Project…", callback=self.on_open_project),
     ]
     self.startup_item.set_callback(self.on_startup)
     self._refresh_startup_item()
+
+    self.update_timer = rumps.Timer(self.on_update_timer, 6 * 3600)
+    self.update_timer.start()
+    self.on_check_updates()
 
     self.timer = rumps.Timer(self.on_refresh, poll_seconds)
     self.timer.start()
@@ -261,6 +268,43 @@ class OllamaStatsApp(rumps.App):
       self.balance_item.title = "Keyring write failed — see log"
       return
     self.on_refresh()
+
+  # ------------------------------------------------------------------ #
+  # Self-update                                                          #
+  # ------------------------------------------------------------------ #
+
+  def on_update_timer(self, _sender: Any = None) -> None:
+    """Periodic (≈6h) update check; never nudges more than once per cycle."""
+    self.on_check_updates()
+
+  def on_check_updates(self, _sender: Any = None) -> None:
+    """Compare the running version against PyPI and morph the menu item."""
+    remote = updates.latest_version()
+    if remote is None:
+      return  # network/schema trouble — keep whatever the menu shows now
+    self._update_remote_version = remote
+    if updates.is_newer(APP_VERSION, remote):
+      self.update_item.title = f"Upgrade to {remote}…"
+      self.update_item.set_callback(self.on_upgrade)
+    else:
+      self._update_remote_version = None
+      self.update_item.title = "Check for Updates…"
+      self.update_item.set_callback(self.on_check_updates)
+
+  def on_upgrade(self, _sender: Any = None) -> None:
+    """Run uv/pip upgrade; report outcome in the menu, notify on success."""
+    ok, detail = updates.run_upgrade()
+    if ok:
+      target = self._update_remote_version or ""
+      self._update_remote_version = None
+      self.update_item.title = f"Version {target} downloaded — restart to apply"
+      self.update_item.set_callback(self.on_check_updates)
+      self._notify(
+        "Updated",
+        f"ollama-stats {target} downloaded — quit and relaunch to apply.",
+      )
+    else:
+      self.update_item.title = f"Upgrade failed: {detail}"
 
   def on_open_project(self, _sender: Any = None) -> None:
     """Menu callback: open the GitHub project page in the default browser."""
