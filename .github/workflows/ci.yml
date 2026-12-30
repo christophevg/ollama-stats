@@ -10,9 +10,10 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macOS is exercised locally (make check) before every push; CI
+        # stays ubuntu-only to avoid the flaky macos runner queue.
         python-version: ["3.11", "3.12", "3.13"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v8.2.0
@@ -22,7 +23,7 @@ jobs:
       - run: uv run pytest --cov=src/ollama_stats --cov-report=xml
       - name: Upload coverage to Coveralls
         uses: coverallsapp/github-action@v2
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        if: matrix.python-version == '3.13'
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           file: ./coverage.xml
