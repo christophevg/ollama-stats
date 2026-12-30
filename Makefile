@@ -11,7 +11,8 @@ endif
 -include ~/.yoker/Makefile
 
 .PHONY: help env-dev env-run install-pythons install run test test-cov test-all \
-        format format-check lint typecheck check build pre-publish clean clean-all
+        format format-check lint typecheck check build pre-publish clean clean-all \
+        publish upload
 
 env-dev: ## Install all dependencies (dev group)
 	uv sync --all-groups
@@ -56,8 +57,11 @@ build: ## Build distribution packages
 	uv build
 
 pre-publish: check ## Pre-publication checks (run before publishing)
+	@echo "Checking for relative image paths in README (break on PyPI)..."
+	@grep -n '!\[.*](media/' README.md && \
+		(echo "ERROR: Relative image paths found - use raw GitHub URLs for PyPI"; exit 1) || \
+		echo "OK: No relative image paths"
 	@echo "Pre-publication checks passed."
-	@echo "Manual gates remain: confirm README badges/links, then publish with owner's explicit go."
 
 clean: ## Remove build artifacts
 	rm -rf dist build .pytest_cache .ruff_cache .mypy_cache .tox .coverage coverage.xml
@@ -65,5 +69,7 @@ clean: ## Remove build artifacts
 clean-all: clean ## Remove build artifacts and cache dirs (keep virtualenv)
 	rm -rf .tox .coverage coverage.xml
 
-publish: pre-publish ## Publish to PyPI (runs pre-publish first; requires owner's explicit go)
-	uv publish
+publish: clean build pre-publish upload ## Publish to PyPI (runs pre-publish checks; requires owner's explicit go)
+
+upload: ## Upload to PyPI (DON'T USE UNLESS NEEDED - USE: publish target)
+	uvx twine upload dist/*
