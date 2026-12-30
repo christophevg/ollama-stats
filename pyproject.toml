@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ollama-stats"
-version = "0.1.0"
+version = "0.1.1"
 description = "MacOS menubar app showing Ollama Cloud usage stats."
 readme = "README.md"
 requires-python = ">=3.11"
