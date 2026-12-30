@@ -69,12 +69,31 @@ item.
 That's it. The app appears in your menu bar (🦙 with a hint until a key is
 set) and polls Ollama every 60 seconds.
 
-To start the app at login, choose **Enable at start** in the menu — the
-quickest while the app is already running. From a terminal, the equivalent
-is:
+To stop it, use the menu's **Quit** item (or `Ctrl+C` in the terminal).
+
+### Foreground vs. run at login
+
+Running `ollama-stats` in a terminal blocks it — quit the terminal and the
+app goes with it. That's ideal for a first look. For permanent use, hand
+the app to macOS:
 
 ```bash
-ollama-stats install-startup    # installs a LaunchAgent (see below)
+% ollama-stats install-startup
+Installed LaunchAgent: /Users/xtof/Library/LaunchAgents/com.christophevg.ollama-stats.plist
+```
+
+This installs a LaunchAgent: from then on, macOS starts the app in the
+background at every login (logs land in `~/Library/Logs/ollama-stats.log`),
+freeing your terminal. If no instance is running when you install the
+agent, it starts one right away; if you still have a terminal instance,
+it keeps the menu bar until you quit it, and the background copy appears
+at your next login.
+
+To remove the login item again, choose **Disable at start** in the app's
+menu — or from any terminal:
+
+```bash
+ollama-stats uninstall-startup
 ```
 
 ## How to Use
