@@ -231,13 +231,8 @@ class OllamaStatsApp(rumps.App):
         used_pct = min(100.0, (allowance - avail) / allowance * 100)
         rows.append(BarRow(label="balance", pct=max(0.0, used_pct)))
     elif snapshot.quota is not None:
-      rows.append(
-        BarRow(
-          label="session",
-          pct=100.0 - snapshot.quota.session_remaining_pct,
-        )
-      )
-      rows.append(BarRow(label="weekly", pct=100.0 - snapshot.quota.weekly_remaining_pct))
+      rows.append(BarRow(label="5h", pct=100.0 - snapshot.quota.session_remaining_pct, inline=True))
+      rows.append(BarRow(label="w", pct=100.0 - snapshot.quota.weekly_remaining_pct, inline=True))
 
     self.title = ""  # plain title would fight the image
     item.button().setImage_(bar.make_bar_image(rows))
