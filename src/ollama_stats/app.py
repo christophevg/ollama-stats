@@ -28,15 +28,22 @@ APP_NAME = "ollama-stats"
 class OllamaStatsApp(rumps.App):
   """The menubar application."""
 
-  def __init__(self, poll_seconds: int = 60, notify_below_usd: float | None = None) -> None:
+  def __init__(
+    self,
+    poll_seconds: int = 60,
+    notify_below_usd: float | None = None,
+    fake: bool = False,
+  ) -> None:
     """Create the app.
 
     Args:
       poll_seconds: Polling interval for the Ollama API.
       notify_below_usd: Balance threshold for the drop notification.
+      fake: Render a fixed fake dataset; no network, no API key.
     """
     super().__init__("", quit_button="Quit")
     self.notify_below_usd = notify_below_usd
+    self.fake = fake
     self.client: OllamaClient | None = None
     self._status_item: Any | None = None
     self._last_available: float | None = None
@@ -94,11 +101,11 @@ class OllamaStatsApp(rumps.App):
       print(f"ollama-stats: key resolution failed: {exc}", file=sys.stderr)
 
     self.key_item.title = "Change the API key…" if key else "Set the API key…"
-    if not key:
+    if not key and not self.fake:
       self._apply_no_key_state()
       return
 
-    self.client = OllamaClient(api_key=key)
+    self.client = OllamaClient(api_key=key or "fake", fake=self.fake)
 
     try:
       snapshot = self.client.fetch_snapshot()

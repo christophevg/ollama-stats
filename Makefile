@@ -29,6 +29,9 @@ install: env-dev ## Install project (editable, in local environment)
 run: env-run ## Run the menu bar app
 	uv run ollama-stats
 
+fake-run: env-run ## Run the menu bar app with fake data (no network access)
+	uv run ollama-stats --fake
+
 test: ## Run tests (usage: make test / optional: TEST=file|file:test_name)
 	uv run pytest $(TEST)
 

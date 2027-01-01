@@ -28,6 +28,11 @@ def build_parser() -> argparse.ArgumentParser:
     choices=COMMANDS,
     help="start|run (default) | install-startup | uninstall-startup | startup-status",
   )
+  parser.add_argument(
+    "--fake",
+    action="store_true",
+    help="render with a fixed fake dataset; no network, no API key",
+  )
   return parser
 
 
@@ -39,12 +44,6 @@ def run_cli(argv: list[str] | None = None) -> int:
     # rumps/AppKit imports stay out of the management commands' import path.
     from .app import OllamaStatsApp
     from .config import get_api_key, load_config, setup_first_run, user_config_exists
-    from .launcher import acquire_instance_lock
-
-    lock_fd = acquire_instance_lock()
-    if lock_fd is None:
-      print("another instance is already running — exiting.")
-      return 1
 
     cfg = load_config()
     if get_api_key(cfg) is None and not user_config_exists():
@@ -56,6 +55,7 @@ def run_cli(argv: list[str] | None = None) -> int:
     app = OllamaStatsApp(
       poll_seconds=cfg.ollama.poll_seconds,
       notify_below_usd=cfg.ollama.notify_below_usd,
+      fake=args.fake,
     )
     app.run()
     return 0

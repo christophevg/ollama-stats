@@ -8,7 +8,7 @@ without network or AppKit.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -69,10 +69,38 @@ class BalanceSnapshot:
   updated_at: datetime | None = None
 
 
+def fake_snapshot() -> BalanceSnapshot:
+  """Static dataset for ``--fake`` mode: no network, fixed values."""
+  now = datetime.now(UTC)
+  return BalanceSnapshot(
+    total_available_usd=38.0,
+    quota=QuotaBalance(
+      session_remaining_pct=62.0,
+      weekly_remaining_pct=66.0,
+      session_resets_at=(now + timedelta(hours=3, minutes=41)).isoformat(),
+      weekly_resets_at=(now + timedelta(days=5, hours=2)).isoformat(),
+    ),
+    usage=UsageTotals(
+      usage_usd=7.53,
+      request_count=214,
+      input_tokens=1_842_306,
+      output_tokens=96_112,
+    ),
+    models=[
+      ModelUsage(model="gpt-oss:20b", usage_usd=2.84, request_count=79),
+      ModelUsage(model="qwen3-coder:480b-cloud", usage_usd=1.92, request_count=41),
+      ModelUsage(model="glm-4.6:cloud", usage_usd=1.37, request_count=33),
+      ModelUsage(model="deepseek-v3.1:671b-cloud", usage_usd=0.88, request_count=27),
+      ModelUsage(model="llama4:scout", usage_usd=0.52, request_count=24),
+    ],
+    updated_at=now,
+  )
+
+
 class OllamaClient:
   """HTTP client for the ollama.com API (balance and usage endpoints)."""
 
-  def __init__(self, api_key: str, timeout: float = DEFAULT_TIMEOUT) -> None:
+  def __init__(self, api_key: str, timeout: float = DEFAULT_TIMEOUT, fake: bool = False) -> None:
     """Create the client.
 
     Args:
@@ -81,6 +109,7 @@ class OllamaClient:
     """
     self._headers = {"Authorization": f"Bearer {api_key}"}
     self._timeout = timeout
+    self.fake = fake
 
   def fetch_snapshot(self) -> BalanceSnapshot:
     """Fetch balance and usage data and shape it for the menubar.
@@ -92,6 +121,9 @@ class OllamaClient:
       httpx.HTTPStatusError: On a 4xx/5xx response (401 → invalid key).
       httpx.TransportError: On network failure.
     """
+    if self.fake:
+      return fake_snapshot()
+
     with httpx.Client(base_url=API_BASE, headers=self._headers, timeout=self._timeout) as client:
       balance = client.get("/balance").raise_for_status().json()
       usage_24h = client.get("/usage", params={"range": "24h"}).raise_for_status().json()
