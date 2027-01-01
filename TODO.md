@@ -8,8 +8,8 @@
 - [x] Balance-drop notification (guarded `_notify`: bundle-only banners)
 - [x] Menubar visual: quota 2-bar layout, bars fill with USAGE, clipped row dropped
 - [x] Menu: $0 suppression, tokens hidden when 0/0, resets in `5d 4h` format
-- [x] Single-instance flock; uninstall removes plist before bootout (self-kill safe)
-- [x] Tests for client/config/launcher/lock/cli/updates/setup — `make check` green (70)
+- [x] Uninstall removes plist before bootout (self-kill safe)
+- [x] Tests for client/config/launcher/cli/updates/setup — `make check` green
 - [x] README, AGENTS.md, LICENSE, CI workflow, example config
 - [x] Commit session work; push to GitHub; enable CI
 - [ ] Iterate on the menubar visual (retina crispness: xRadius 2.0, colors)
